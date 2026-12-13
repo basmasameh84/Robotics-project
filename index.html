@@ -1,0 +1,296 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Robotic teleoperation project</title>
+<meta name="claude:search" content="Interactive presentation for an Advanced Robotics course project: a Wi-Fi controlled 6-DOF robotic arm vehicle built on ESP32. Slide deck with a drivable joystick, arm joint sliders and clickable diagrams, dark control-console look.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one slide per screen in a sideways snap scroller; text left, live instrument right */
+:root{color-scheme:dark;
+--bg:#0c1821;--panel:#132632;--line:#27475a;--fg:#e8f1f4;--mute:#93adba;
+--amber:#ffb02e;--cyan:#45d0e0;--green:#5fdc8c;--red:#ff6b5e;
+--disp:"Chakra Petch",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:clamp(15px,1.25vw,19px)/1.55 var(--body);overflow:hidden}
+*{box-sizing:border-box}
+.app{height:100%;display:flex;flex-direction:column}
+#deck{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#deck>section{flex:0 0 100%;min-width:0;scroll-snap-align:start;overflow-y:auto;display:flex;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{margin:auto;width:100%;max-width:1180px;min-width:0;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(34px,5.4vw,70px)}h2{font-size:clamp(26px,3.3vw,44px)}h3{font-size:1.15em}
+p{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.two>*{min-width:0}
+.col{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;min-width:0}
+.mute{color:var(--mute)}.mono{font-family:var(--mono);font-size:.86em}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 14px;cursor:pointer;text-align:start}
+button:hover{border-color:var(--cyan)}
+button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--fg);font-family:var(--mono);font-size:13px}
+.hint{color:var(--cyan);font-family:var(--mono);font-size:.78em}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.flow{stroke-dasharray:8 8;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+nav{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#dots{flex:1;display:flex;gap:4px;min-width:0}
+#dots button{flex:1;height:6px;padding:0;border:0;background:var(--line);min-width:0}
+#dots button[aria-current=true]{background:var(--amber)}
+#num{font-family:var(--mono);font-size:13px;color:var(--mute);white-space:nowrap}
+/* cover */
+.cover .wrap{display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:32px}
+.course{display:inline-block;align-self:flex-start;border:1px solid var(--amber);color:var(--amber);border-radius:4px;padding:8px 16px;font-family:var(--disp);font-weight:600;font-size:clamp(17px,2vw,26px)}
+.spin{transform-origin:center;transform-box:fill-box;animation:ping 2.4s ease-out infinite}
+@keyframes ping{from{transform:scale(.5);opacity:1}to{transform:scale(1.5);opacity:0}}
+pre{margin:0;font-family:var(--mono);font-size:.9em;overflow-x:auto}
+pre button{display:block;width:100%;border-color:transparent;background:none;font-family:var(--mono);white-space:pre}
+pre button[aria-pressed=true]{background:var(--line);color:var(--fg);border-color:var(--amber)}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid var(--line);padding:11px 10px;text-align:left;vertical-align:top}
+tbody th{color:var(--mute);font-weight:500}
+.pick{color:var(--green);font-family:var(--disp);font-size:1.15em}
+.dim td:not(.on),.dim thead th:not(.on){opacity:.3}
+.pad{width:170px;height:170px;border-radius:50%;border:2px solid var(--line);position:relative;touch-action:none;cursor:grab;margin:auto;flex:none;background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.knob{position:absolute;width:52px;height:52px;border-radius:50%;background:var(--green);left:59px;top:59px;pointer-events:none}
+.read{font-family:var(--mono);display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center}
+.read b{color:var(--amber);font-weight:500}
+.bar{height:10px;background:var(--line);position:relative}
+.bar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--amber)}
+.status{font-family:var(--mono);font-weight:500}
+@media(max-width:800px){.two,.cover .wrap{grid-template-columns:1fr}td,th{padding:8px 4px;font-size:.85em}}
+@media(prefers-reduced-motion:reduce){.flow,.spin{animation:none}}
+</style>
+
+<div class="app">
+<div id="deck">
+
+<section class="cover"><div class="wrap">
+<div class="col" style="gap:22px">
+<span class="course">Advanced Robotics · Course Project</span>
+<h1>Teleoperation in Hazardous Environments</h1>
+<p style="font-size:1.25em" class="mute">Wi-Fi Controlled 6-DOF Robotic Arm Vehicle</p>
+<div><button data-go="1" aria-pressed="true">Start presentation →</button></div>
+</div>
+<svg viewBox="0 0 400 340" role="img" aria-label="Rover with robotic arm and Wi-Fi antenna">
+<g fill="none" stroke="var(--cyan)" stroke-width="3" stroke-linecap="round">
+<path d="M150 220 L120 140 L210 80 L285 120" stroke-width="18" stroke="var(--line)"/><path d="M150 220 L120 140 L210 80 L285 120"/>
+<path d="M285 120 l30 -6 l14 14 M285 120 l18 26 l20 0"/>
+<rect x="70" y="220" width="260" height="46" rx="6"/><circle cx="110" cy="280" r="36"/><circle cx="290" cy="280" r="36"/><circle cx="110" cy="280" r="10"/><circle cx="290" cy="280" r="10"/><path d="M300 220V180"/>
+<circle class="spin" cx="300" cy="176" r="30" stroke="var(--green)"/></g>
+<g fill="var(--amber)"><circle cx="150" cy="220" r="12"/><circle cx="120" cy="140" r="11"/><circle cx="210" cy="80" r="10"/><circle cx="285" cy="120" r="8"/><circle cx="300" cy="176" r="6"/></g>
+</svg>
+</div></section>
+
+<section><div class="wrap">
+<h2>The project at a glance</h2>
+<p class="hint">Tap a card</p>
+<div class="row" data-tabs="ov">
+<button aria-pressed="true">The System</button><button aria-pressed="false">The Mission</button><button aria-pressed="false">The Edge</button></div>
+<div class="panel" style="min-height:190px;display:flex;align-items:center;font-size:clamp(20px,2.4vw,32px)">
+<p data-pane="ov">Fully integrated platform combining a high-precision <b>6-DOF robotic arm</b> with a mobile <b>2WD chassis</b>.</p>
+<p data-pane="ov" hidden>Engineered for <b>remote handling tasks</b> in environments where human presence is restricted or impossible.</p>
+<p data-pane="ov" hidden>Operates entirely over a <b>localized, high-speed Wi-Fi network</b>. Zero external cloud infrastructure or internet access required.</p>
+</div></div></section>
+
+<section><div class="wrap">
+<h2>End-to-end localized system architecture</h2>
+<p class="hint">Tap a block to trace the signal</p>
+<div class="row" data-tabs="ar">
+<button aria-pressed="true">Browser UI</button><button aria-pressed="false">ESP32 Core</button><button aria-pressed="false">6-DOF Arm</button><button aria-pressed="false">Chassis Motors</button></div>
+<div style="overflow-x:auto"><svg id="arch" viewBox="0 0 900 260" style="min-width:340px">
+<g fill="none" stroke-width="4">
+<path data-l="0" d="M190 130H360" stroke="var(--amber)"/><path data-l="1" d="M190 130H360" stroke="var(--amber)"/>
+<path data-l="2" d="M540 110H620V60H710" stroke="var(--cyan)"/><path data-l="3" d="M540 150H620V200H710" stroke="var(--green)"/></g>
+<g fill="var(--panel)" stroke="var(--line)" stroke-width="2">
+<rect data-n="0" x="10" y="80" width="180" height="100" rx="6"/><rect data-n="1" x="360" y="70" width="180" height="120" rx="6"/><rect data-n="2" x="710" y="20" width="180" height="80" rx="6"/><rect data-n="3" x="710" y="160" width="180" height="80" rx="6"/></g>
+<g text-anchor="middle"><text x="100" y="126">User Input</text><text x="100" y="148">Browser UI</text><text x="450" y="126">The Brain</text><text x="450" y="148">ESP32 (AP mode)</text><text x="800" y="56">Actuators</text><text x="800" y="76">6-DOF Arm</text><text x="800" y="196">Motors</text><text x="800" y="216">Mobility Chassis</text><text x="275" y="112">HTTP / Wi-Fi</text><text x="615" y="36">I2C</text><text x="615" y="232">Digital logic</text></g></svg></div>
+<div class="panel">
+<p data-pane="ar"><b>User input.</b> A browser UI sends HTTP requests over the local Wi-Fi. No external internet required; it operates in isolated environments.</p>
+<p data-pane="ar" hidden><b>The brain.</b> The ESP32 is hosted as a wireless access point (AP mode) and receives every command.</p>
+<p data-pane="ar" hidden><b>Actuators.</b> The ESP32 talks to the 6-DOF arm over the I2C protocol.</p>
+<p data-pane="ar" hidden><b>Motors.</b> The ESP32 drives the mobility chassis with digital logic signals.</p>
+</div></div></section>
+
+<section><div class="wrap">
+<h2>The actuation layer: high-torque precision</h2>
+<div class="two">
+<div class="col panel"><p class="hint">Move the six joints (0°–150°)</p>
+<svg viewBox="0 0 400 260" style="max-height:30vh"><path d="M40 240H360" stroke="var(--line)" stroke-width="3"/>
+<g id="arm" fill="none" stroke="var(--cyan)" stroke-linecap="round" stroke-linejoin="round"></g></svg>
+<div id="sl" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px"></div></div>
+<div class="col">
+<p><b>Degrees of freedom:</b> 6 distinct articulation points powered by heavy-duty <b>MG996R servos</b>.</p>
+<p><b>Precision control:</b> driven by the <b>PCA9685</b> module handling synchronized PWM signals for fluid joint movement.</p>
+<div class="row" data-tabs="i2"><button aria-pressed="true">I2C highway</button><button aria-pressed="false">Spaghetti wiring</button></div>
+<div class="panel">
+<svg data-pane="i2" viewBox="0 0 360 170"><g fill="none" stroke="var(--line)" stroke-width="2"><rect x="10" y="55" width="80" height="60"/><rect x="170" y="45" width="90" height="80"/></g><g class="flow" stroke="var(--amber)" stroke-width="3" fill="none"><path d="M90 70H170M90 100H170"/></g><path stroke="var(--green)" stroke-width="2" fill="none" d="M260 55L320 20M260 70L320 46M260 80L320 72M260 90L320 98M260 100L320 124M260 115L320 150"/><g fill="var(--cyan)"><rect x="320" y="10" width="28" height="18"/><rect x="320" y="36" width="28" height="18"/><rect x="320" y="62" width="28" height="18"/><rect x="320" y="88" width="28" height="18"/><rect x="320" y="114" width="28" height="18"/><rect x="320" y="140" width="28" height="18"/></g><text x="28" y="90">ESP32</text><text x="183" y="90">PCA9685</text><text x="115" y="60">SDA</text><text x="115" y="122">SCL</text></svg>
+<svg data-pane="i2" hidden viewBox="0 0 360 170"><rect x="10" y="20" width="80" height="130" fill="none" stroke="var(--line)" stroke-width="2"/><path fill="none" stroke="var(--red)" stroke-width="2" d="M90 30C200 30 200 150 320 150M90 50C220 10 180 130 320 98M90 70C180 170 240 0 320 20M90 90C250 90 150 20 320 46M90 110C160 0 260 180 320 124M90 130C220 160 190 30 320 72"/><g fill="var(--cyan)"><rect x="320" y="10" width="28" height="18"/><rect x="320" y="36" width="28" height="18"/><rect x="320" y="62" width="28" height="18"/><rect x="320" y="88" width="28" height="18"/><rect x="320" y="114" width="28" height="18"/><rect x="320" y="140" width="28" height="18"/></g><text x="35" y="90">MCU</text></svg>
+<p class="mute" data-pane="i2">I2C reduces complex wiring down to a two-wire data highway, distributing commands locally at the actuator.</p>
+<p class="mute" data-pane="i2" hidden>Every servo wired straight to the microcontroller: many pins, tangled cables.</p>
+</div></div></div></div></section>
+
+<section><div class="wrap">
+<h2>The mobility layer: differential drive navigation</h2>
+<div class="two">
+<div class="panel col"><p class="hint">Drive it: watch each wheel</p>
+<div class="row" id="moves"><button data-m="1,1" aria-pressed="false">Forward</button><button data-m="-1,-1" aria-pressed="false">Backward</button><button data-m="-1,1" aria-pressed="false">Spin left</button><button data-m="1,-1" aria-pressed="false">Spin right</button><button data-m="0,0" aria-pressed="true">Stop</button></div>
+<svg viewBox="0 0 300 200" style="max-width:340px;margin:auto"><rect x="90" y="45" width="120" height="110" rx="8" fill="none" stroke="var(--cyan)" stroke-width="3"/><g stroke="var(--mute)" stroke-width="10" stroke-dasharray="8 6"><path id="wl" d="M70 50V150" fill="none" stroke-width="26"/><path id="wr" d="M230 50V150" fill="none" stroke-width="26"/></g><text id="al" x="70" y="30" text-anchor="middle">■</text><text id="ar2" x="230" y="30" text-anchor="middle">■</text><text x="150" y="105" text-anchor="middle">L298N</text></svg>
+<p class="status" id="mv" style="text-align:center">Stopped</p></div>
+<div class="col">
+<p><b>Propulsion:</b> 2WD platform driven by high-speed DC motors.</p>
+<p><b>Translation engine:</b> the L298N Dual H-Bridge.</p>
+<p><b>Actionable logic:</b> the H-Bridge translates low-voltage <b>3.3V</b> ESP32 signals into high-current <b>12V</b> power to force physical wheel rotation.</p>
+<p><b>Maneuverability:</b> continuous forward/backward momentum and differential steering (spinning wheels in opposite directions for zero-radius turns).</p>
+</div></div></div></section>
+
+<section><div class="wrap">
+<h2>Power architecture and system isolation</h2>
+<p class="hint">Run the motors, then compare the two power designs</p>
+<div class="row"><div class="row" data-tabs="pw"><button aria-pressed="true">Separate rails</button><button aria-pressed="false">Shared rail</button></div><button id="run" aria-pressed="false">⚡ Run motors</button></div>
+<div class="two">
+<div class="panel col"><h3 style="color:var(--cyan)">Clean logic zone</h3><p class="mute">Low-voltage / sensitive</p><svg viewBox="0 0 300 60"><path id="w1" fill="none" stroke="var(--cyan)" stroke-width="3"/></svg><p class="status" id="esp">ESP32: online</p><p>Powered by a regulated, noise-free circuit to maintain software stability and continuous Wi-Fi broadcast.</p></div>
+<div class="panel col"><h3 style="color:var(--amber)">High-current zone</h3><p class="mute">Noisy / fluctuation heavy</p><svg viewBox="0 0 300 60"><path id="w2" fill="none" stroke="var(--amber)" stroke-width="3"/></svg><p class="status" id="mot">Motors: idle</p><p>MG996R servos and DC motors, powered directly by dual 18650 Li-Ion batteries for maximum energy density and instant torque.</p></div></div>
+<p class="panel"><b>Design rationale:</b> a firewall / opto-isolation barrier and fully separate power rails prevent voltage drops and inductive motor noise from crashing or resetting the microcontroller.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>Hardware modalities: precision vs. momentum</h2>
+<p class="hint">Highlight one side</p>
+<div class="row" id="hl"><button data-c="0" aria-pressed="true">Both</button><button data-c="1" aria-pressed="false">Servos</button><button data-c="2" aria-pressed="false">DC motors</button></div>
+<div class="panel" style="overflow-x:auto"><table id="cmp"><thead><tr><td class="on"></td><th>Servos (The Arm)</th><th>DC Motors (The Wheels)</th></tr></thead><tbody>
+<tr><th class="on">Control type</th><td>Precise position (0°–150°)</td><td>Continuous rotation &amp; speed</td></tr>
+<tr><th class="on">Feedback loop</th><td>Internal potentiometer (closed loop)</td><td>No feedback (open loop)</td></tr>
+<tr><th class="on">Primary use case</th><td>Gripping, lifting, articulating</td><td>Locomotion &amp; terrain navigation</td></tr>
+<tr><th class="on">Logic driver</th><td>PCA9685 (I2C protocol)</td><td>L298N (H-Bridge)</td></tr></tbody></table></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Asynchronous web server logic</h2>
+<div class="two"><div class="col"><p class="hint">Tap a line of code</p>
+<div class="panel" data-tabs="cd"><pre><button aria-pressed="true">#include &lt;WebServer.h&gt;</button><button aria-pressed="false">WebServer server(80);</button><button aria-pressed="false">server.on("/cmd", HTTP_GET, []() {
+  handleCommand();
+});</button></pre></div></div>
+<div class="col">
+<div class="panel" style="min-height:120px"><p data-pane="cd">The lightweight framework used to handle all incoming HTTP requests directly on the chip.</p><p data-pane="cd" hidden>Creates the server on port 80, the standard HTTP port.</p><p data-pane="cd" hidden><b>Scalability:</b> processes multiple sliders and buttons via a single URL parameter, without separate endpoints for every joint.</p></div>
+<h3>The asynchronous advantage</h3>
+<p><b>No page refresh required.</b> The background Fetch API keeps continuous, unbroken visual contact with the UI during operation.</p>
+<div class="row"><button id="send">Send a command</button></div>
+<p class="panel mono" id="log" aria-live="polite">Waiting… (simulation)</p>
+</div></div></div></section>
+
+<section><div class="wrap">
+<h2>The control interface: zero-latency execution</h2>
+<div class="two"><div class="panel col" style="max-width:340px;width:100%;justify-self:center">
+<p class="hint">Drag the joystick (simulation)</p>
+<div class="pad" id="pad" role="application" aria-label="Joystick"><div class="knob" id="knob"></div></div>
+<div class="read"><span>Angle <b id="ang">0°</b></span><span>Speed <b id="spd">0</b>/255</span></div>
+<span class="mono">Left wheel <b id="lv">0</b></span><div class="bar"><i id="lb"></i></div>
+<span class="mono">Right wheel <b id="rv">0</b></span><div class="bar"><i id="rb"></i></div>
+<p class="hint">Voice commands (click to simulate)</p>
+<div class="row"><button data-v="Forward">"Forward"</button><button data-v="Pick">"Pick"</button><button data-v="Stop">"Stop"</button></div>
+<p class="mono" id="vo" aria-live="polite">—</p></div>
+<div class="col">
+<div class="panel"><h3>Dynamic math controller</h3><p>Not a static directional pad. JavaScript calculates the exact distance and angle of the user's touch from the center origin, mapping that coordinate into an absolute motor speed value (0–255) for granular acceleration.</p></div>
+<div class="panel"><h3>Independent joint control</h3><p>Customized HTML/CSS UI hosted locally on the ESP32, with a slider for each of Servo 0 to Servo 5.</p></div>
+<div class="panel"><h3>Web Speech API integration</h3><p>Converts spoken English commands (e.g. "Forward", "Pick") directly into actionable machine instructions.</p></div>
+</div></div></div></section>
+
+<section><div class="wrap">
+<h2>Protocol superiority: Wi-Fi vs. Bluetooth</h2>
+<p class="hint">Tap a criterion to compare</p>
+<div class="row" data-tabs="bt"><button aria-pressed="true">Accessibility</button><button aria-pressed="false">Customization</button><button aria-pressed="false">Range &amp; throughput</button></div>
+<div class="two">
+<div class="panel" style="border-color:var(--green)"><p class="pick">✓ Wi-Fi (Web UI)</p>
+<p data-pane="bt"><b>Universal access via any browser.</b> No APKs, no app store downloads.</p><p data-pane="bt" hidden><b>Total design freedom</b> using standard HTML/CSS.</p><p data-pane="bt" hidden><b>Significantly higher operational range</b> and stable, high-bandwidth data transfer suitable for continuous multi-axis control.</p></div>
+<div class="panel"><p class="pick" style="color:var(--mute)">Standard Bluetooth</p>
+<p data-pane="bt">Requires OS-specific app installation.</p><p data-pane="bt" hidden>Limited by generic terminal apps or rigid proprietary software.</p><p data-pane="bt" hidden>Prone to short-range dropouts and latency spikes.</p></div></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Project synthesis &amp; future evolution</h2>
+<div class="two"><div class="col"><h3>System success metrics</h3>
+<p class="panel"><b style="color:var(--green)">✓</b> Successfully fused heavy mechanical precision (6-DOF) with rapid mobile agility (2WD).</p>
+<p class="panel"><b style="color:var(--green)">✓</b> Engineered a rock-solid, zero-latency control system relying entirely on an independent, custom-built Web UI.</p></div>
+<div class="col"><h3>Future scope: FPV upgrade</h3>
+<div class="row" data-tabs="fp"><button aria-pressed="true">Today: line of sight</button><button aria-pressed="false">Next: FPV camera</button></div>
+<div class="panel">
+<svg data-pane="fp" viewBox="0 0 360 190"><g fill="none" stroke="var(--cyan)" stroke-width="3"><circle cx="50" cy="70" r="14"/><path d="M50 84v50M50 134l-18 34M50 134l18 34M50 100l30 14"/><rect x="260" y="130" width="70" height="24"/><circle cx="275" cy="162" r="10"/><circle cx="315" cy="162" r="10"/><path d="M290 130l-12-34 28-16"/></g><path class="flow" d="M70 68L268 98" stroke="var(--amber)" stroke-width="2" fill="none"/><text x="180" y="62" text-anchor="middle">operator must see robot</text></svg>
+<svg data-pane="fp" hidden viewBox="0 0 360 190"><rect width="360" height="190" fill="var(--bg)"/><path d="M0 190L120 100H240L360 190M120 100V20M240 100V20" fill="none" stroke="var(--line)" stroke-width="2"/><g stroke="var(--green)" stroke-width="2" fill="none"><path d="M180 60v70M145 95h70"/><path d="M16 16h30M16 16v30M344 16h-30M344 16v30M16 174h30M16 174v-30M344 174h-30M344 174v-30"/></g><text x="28" y="36">100%</text><text x="332" y="36" text-anchor="end">WiFi Strong</text></svg></div>
+<p><b>First-person teleoperation:</b> upcoming integration of an <b>ESP32-CAM</b> module to stream live video to the web interface, upgrading from line-of-sight operation to true remote FPV execution.</p>
+</div></div></div></section>
+
+<section><div class="wrap" style="align-items:center;text-align:center">
+<h1>Thank you</h1><p class="mute">Questions?</p><p class="course" style="align-self:center">Advanced Robotics · Course Project</p>
+<button data-go="0">↺ Back to start</button>
+</div></section>
+</div>
+<nav><button id="prev" aria-label="Previous slide">←</button><div id="dots"></div><span id="num"></span><button id="next" aria-label="Next slide">→</button><button id="fs" aria-label="Full screen">⛶</button></nav>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const deck=$('#deck'),slides=$$('#deck>section');let cur=0;
+function go(i){cur=Math.max(0,Math.min(slides.length-1,i));deck.scrollTo({left:cur*deck.clientWidth,behavior:'smooth'});mark()}
+function mark(){$$('#dots button').forEach((d,i)=>d.setAttribute('aria-current',i===cur));$('#num').textContent=(cur+1)+' / '+slides.length}
+slides.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Slide '+(i+1));b.onclick=()=>go(i);$('#dots').appendChild(b)});
+let t;deck.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{cur=Math.round(deck.scrollLeft/deck.clientWidth);mark()},120)});
+addEventListener('resize',()=>deck.scrollTo({left:cur*deck.clientWidth}));
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+$('#fs').onclick=()=>{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();r?.catch(()=>{})};
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();go(cur+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}});
+$$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+mark();
+/* tabs */
+function pick(btns,i){btns.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
+$$('[data-tabs]').forEach(g=>{const k=g.dataset.tabs,btns=[...g.querySelectorAll('button')],panes=$$(`[data-pane="${k}"]`),n=btns.length,m=panes.length/n;
+const set=i=>{pick(btns,i);
+ // panes are grouped per parent: the i-th pane within each parent is shown
+ const seen=new Map();panes.forEach(p=>{const key=p.parentNode,tag=p.tagName,id=seen.get(key)||{};id[tag]=id[tag]??0;p.toggleAttribute('hidden',id[tag]!==i);id[tag]++;seen.set(key,id)});
+ if(k==='ar'){$$('#arch [data-n]').forEach(r=>r.setAttribute('stroke',+r.dataset.n===i?'var(--amber)':'var(--line)'));$$('#arch [data-l]').forEach(l=>{const on=+l.dataset.l===i||(i===1);l.classList.toggle('flow',on);l.style.opacity=on?1:.35})}
+ if(k==='pw'){shared=i===1;power()}};
+btns.forEach((b,i)=>b.onclick=()=>set(i));if(k!=='pw')set(0)});
+/* arm */
+const names=['Base','Shoulder','Elbow','Wrist pitch','Wrist roll','Gripper'],q=[75,80,80,70,75,60];
+names.forEach((n,i)=>{const l=document.createElement('label');l.className='mono';l.innerHTML=`${i} · ${n} <b id="v${i}"></b><input type="range" id="s${i}" min="0" max="150" value="${q[i]}">`;$('#sl').appendChild(l);l.querySelector('input').oninput=e=>{q[i]=+e.target.value;arm()}});
+function arm(){const R=d=>d*Math.PI/180,k=Math.cos(R(q[0]-75)*.9);
+ let a=R(150-q[1]),x=0,y=0;const P=[[0,0]];
+ x+=80*Math.cos(a);y+=80*Math.sin(a);P.push([x,y]);
+ a-=R(q[2]);x+=70*Math.cos(a);y+=70*Math.sin(a);P.push([x,y]);
+ a-=R(q[3]-75);x+=35*Math.cos(a);y+=35*Math.sin(a);P.push([x,y]);
+ const S=P.map(p=>[200+p[0]*k,200-p[1]]),E=S[3],o=4+q[5]/6,w=Math.cos(R(q[4]-75));
+ const ux=Math.cos(a)*k,uy=-Math.sin(a),L=Math.hypot(ux,uy)||1,dx=ux/L,dy=uy/L,px=-dy,py=dx,s=o*(.35+.65*Math.abs(w));
+ const finger=m=>`M${E[0]} ${E[1]}L${E[0]+px*s*m} ${E[1]+py*s*m}l${dx*22} ${dy*22}`;
+ $('#arm').innerHTML=`<path d="M170 240l12-40h36l12 40z" stroke-width="3"/><polyline points="${S.join(' ')}" stroke-width="12"/><path d="${finger(1)}${finger(-1)}" stroke-width="4"/>`+S.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="var(--amber)" stroke="none"/>`).join('');
+ q.forEach((v,i)=>$('#v'+i).textContent=v+'°')}
+arm();
+/* drive buttons */
+$$('#moves button').forEach((b,i)=>b.onclick=()=>{pick($$('#moves button'),i);const [l,r]=b.dataset.m.split(',').map(Number);
+ [['#wl','#al',l],['#wr','#ar2',r]].forEach(([w,t,v])=>{const e=$(w);e.classList.toggle('flow',!!v);e.style.animationDirection=v>0?'reverse':'normal';e.style.stroke=v?'var(--amber)':'var(--mute)';$(t).textContent=v>0?'▲ FWD':v<0?'▼ REV':'■'});
+ $('#mv').textContent=['Moving forward','Moving backward','Zero-radius turn left','Zero-radius turn right','Stopped'][i]});
+/* power */
+let shared=false,running=false,ph=0;
+function wave(amp){let d='M0 30';for(let x=4;x<=300;x+=4)d+=`L${x} ${30+(amp?Math.sin((x+ph)*.23)*Math.sin((x+ph)*.071)*amp:0)}`;return d}
+function power(){const bad=shared&&running;$('#w1').setAttribute('d',wave(bad?26:0));$('#w1').style.stroke=bad?'var(--red)':'var(--cyan)';$('#w2').setAttribute('d',wave(running?26:0));
+ $('#esp').textContent=bad?'ESP32: voltage drop → RESET':'ESP32: online';$('#esp').style.color=bad?'var(--red)':'var(--green)';$('#mot').textContent=running?'Motors: running':'Motors: idle'}
+$('#run').onclick=()=>{running=!running;$('#run').setAttribute('aria-pressed',running);power()};
+setInterval(()=>{if(running){ph+=9;power()}},120);power();
+/* table */
+$$('#hl button').forEach((b,i)=>b.onclick=()=>{pick($$('#hl button'),i);$('#cmp').classList.toggle('dim',i>0);$$('#cmp tr').forEach(r=>[...r.children].forEach((c,j)=>c.classList.toggle('on',j===0||j===i)))});
+/* fetch sim */
+let n=0;$('#send').onclick=()=>{const j=n%6,v=30+(n*25)%120;n++;$('#log').textContent=`GET /cmd?s${j}=${v} → 200 OK · page did not reload (simulation #${n})`};
+/* joystick */
+const pad=$('#pad');
+function joy(x,y){const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
+ $('#knob').style.transform=`translate(${x*59}px,${-y*59}px)`;
+ const sp=Math.round(Math.hypot(x,y)*255);$('#spd').textContent=sp;$('#ang').textContent=sp?Math.round((Math.atan2(y,x)*180/Math.PI+360)%360)+'°':'0°';
+ const c=v=>Math.max(-255,Math.min(255,Math.round(v*255)));
+ [[c(y+x),'#lv','#lb'],[c(y-x),'#rv','#rb']].forEach(([v,t,b])=>{$(t).textContent=v;const e=$(b);e.style.width=Math.abs(v)/255*50+'%';e.style.left=v<0?50-Math.abs(v)/255*50+'%':'50%'})}
+const move=e=>{const r=pad.getBoundingClientRect();joy((e.clientX-r.left-r.width/2)/(r.width/2),-(e.clientY-r.top-r.height/2)/(r.height/2))};
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);move(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))move(e)};
+pad.onpointerup=pad.onpointercancel=()=>joy(0,0);
+$$('[data-v]').forEach(b=>b.onclick=()=>{const c=b.dataset.v;joy(0,c==='Forward'?.8:0);$('#vo').textContent=`Heard "${c}" → `+({Forward:'both wheels forward',Pick:'gripper closes',Stop:'motors stop'})[c]});
+</script>
+</body></html>
